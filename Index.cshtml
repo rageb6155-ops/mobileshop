@@ -1,0 +1,2245 @@
+﻿@{
+    ViewData["Title"] = "إدارة العملاء";
+    var username = Context.Session.GetString("Username");
+    var today = DateTime.Now;
+    var dayName = today.ToString("dddd", new System.Globalization.CultureInfo("ar-EG"));
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+            --dark-color: #343a40;
+            --light-color: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .page-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            border: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .header-title h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .header-title p {
+            margin: 5px 0 0;
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .user-info {
+            background: var(--light-color);
+            color: var(--primary-color);
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dark-mode-toggle {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 50px;
+            transition: all 0.3s;
+            color: var(--primary-color);
+        }
+
+            .dark-mode-toggle:hover {
+                transform: scale(1.1);
+                background: rgba(67, 97, 238, 0.1);
+            }
+
+        .customers-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            border: 1px solid #f0f0f0;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+            .card-header h2 {
+                margin: 0;
+                color: var(--primary-color);
+                font-weight: 600;
+                font-size: 22px;
+            }
+
+        .search-section {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 250px;
+            padding: 10px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+
+            .search-input:focus {
+                outline: none;
+                border-color: var(--primary-color);
+                box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+            }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+            .btn-primary:hover {
+                background: #3f37c9;
+                transform: translateY(-2px);
+            }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+            .btn-success:hover {
+                background: #218838;
+                transform: translateY(-2px);
+            }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: #333;
+        }
+
+            .btn-warning:hover {
+                background: #e0a800;
+                transform: translateY(-2px);
+            }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+            .btn-danger:hover {
+                background: #c82333;
+                transform: translateY(-2px);
+            }
+
+        .btn-info {
+            background: var(--info-color);
+            color: white;
+        }
+
+            .btn-info:hover {
+                background: #138496;
+                transform: translateY(-2px);
+            }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+            .btn-secondary:hover {
+                background: #5a6268;
+                transform: translateY(-2px);
+            }
+
+        .btn-danger-hard {
+            background: #7b1e1e;
+            color: white;
+        }
+
+            .btn-danger-hard:hover {
+                background: #5a1515;
+                transform: translateY(-2px);
+            }
+
+        .btn-purple {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-pdf {
+            background: #d32f2f;
+            color: white;
+        }
+
+            .btn-pdf:hover {
+                background: #b71c1c;
+                transform: translateY(-2px);
+            }
+
+        .btn-print {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+        }
+
+        .btn-invoice {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .customers-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding: 10px 5px;
+        }
+
+            .customers-grid::-webkit-scrollbar {
+                width: 8px;
+            }
+
+            .customers-grid::-webkit-scrollbar-track {
+                background: #f1f1f1;
+                border-radius: 10px;
+            }
+
+            .customers-grid::-webkit-scrollbar-thumb {
+                background: var(--primary-color);
+                border-radius: 10px;
+            }
+
+        .customer-card {
+            background: white;
+            border-radius: 16px;
+            padding: 15px 20px;
+            border: 1px solid #e9ecef;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+            .customer-card:hover {
+                transform: translateX(5px);
+                box-shadow: 0 5px 20px rgba(67, 97, 238, 0.15);
+                border-right-color: var(--primary-color);
+                border-right-width: 4px;
+            }
+
+            .customer-card .customer-main-info {
+                display: flex;
+                align-items: center;
+                gap: 20px;
+                flex: 2;
+                min-width: 250px;
+            }
+
+            .customer-card .customer-icon {
+                width: 50px;
+                height: 50px;
+                background: linear-gradient(135deg, var(--primary-color) 0%, #764ba2 100%);
+                border-radius: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-size: 24px;
+            }
+
+            .customer-card .customer-details {
+                flex: 1;
+            }
+
+            .customer-card .customer-info-group {
+                display: flex;
+                align-items: center;
+                gap: 20px;
+                flex-wrap: wrap;
+                flex: 3;
+            }
+
+            .customer-card .info-badge {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 12px;
+                background: #f8f9fa;
+                border-radius: 10px;
+                font-size: 13px;
+            }
+
+                .customer-card .info-badge i {
+                    color: var(--primary-color);
+                    width: 18px;
+                }
+
+            .customer-card .customer-actions {
+                display: flex;
+                gap: 8px;
+            }
+
+                .customer-card .customer-actions button {
+                    padding: 6px 12px;
+                    font-size: 12px;
+                    white-space: nowrap;
+                }
+
+            .customer-card.debt {
+                background: linear-gradient(90deg, #fff5f5 0%, white 50%);
+                border-right: 4px solid var(--danger-color);
+            }
+
+            .customer-card.deleted {
+                opacity: 0.7;
+                background: #f8f9fa;
+                border: 2px dashed #6c757d;
+            }
+
+        .debt-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .badge-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .badge-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .badge-warning {
+            background: var(--warning-color);
+            color: #333;
+        }
+
+        .badge-info {
+            background: var(--info-color);
+            color: white;
+        }
+
+        .badge-purple {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 800px;
+            margin: 50px auto;
+            border-radius: 16px;
+            padding: 25px;
+            max-height: 85vh;
+            overflow-y: auto;
+            transition: background 0.3s;
+        }
+
+        .modal-lg {
+            max-width: 1100px;
+        }
+
+        .modal-xl {
+            max-width: 1200px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+            .modal-header h3 {
+                margin: 0;
+                color: var(--primary-color);
+            }
+
+        .close-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            color: #6c757d;
+            font-size: 13px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+            .form-control:focus {
+                outline: none;
+                border-color: var(--primary-color);
+            }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .tab {
+            padding: 8px 20px;
+            border: none;
+            background: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #6c757d;
+        }
+
+            .tab.active {
+                color: var(--primary-color);
+                border-bottom: 3px solid var(--primary-color);
+                background: #f0f4ff;
+            }
+
+        .tab-content {
+            display: none;
+        }
+
+            .tab-content.active {
+                display: block;
+            }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-right: 4px solid var(--primary-color);
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .summary-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            color: white;
+        }
+
+        .summary-item {
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .summary-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .transactions-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .transaction-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid #e9ecef;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .transaction-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .transaction-type {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .amount-positive {
+            color: var(--success-color);
+            font-weight: bold;
+        }
+
+        .amount-negative {
+            color: var(--danger-color);
+            font-weight: bold;
+        }
+
+        .amount-primary {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .progress {
+            height: 8px;
+            border-radius: 4px;
+        }
+
+        .installments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .installment-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+            .installment-item:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            }
+
+            .installment-item.paid {
+                background: #d4edda;
+                border-color: var(--success-color);
+                opacity: 0.8;
+            }
+
+            .installment-item.overdue {
+                border-color: var(--danger-color);
+                background: #f8d7da;
+            }
+
+        /* ===== تنسيق الفاتورة الحرارية (مطابق لفاتورة الصيانة) ===== */
+        .thermal-invoice {
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            font-size: 10px;
+            line-height: 1.3;
+            width: 80mm;
+            background: white;
+            padding: 2mm;
+            margin: 0;
+            direction: rtl;
+            box-sizing: border-box;
+        }
+
+        .thermal-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            font-size: 9px;
+            border-bottom: 1px dotted #ccc;
+            flex-wrap: wrap;
+            word-break: break-word;
+        }
+
+        .thermal-info-label {
+            font-weight: bold;
+            min-width: 70px;
+        }
+
+        .thermal-info-value {
+            text-align: left;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .thermal-summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 10px;
+        }
+
+            .thermal-summary-row.total {
+                font-size: 12px;
+                font-weight: bold;
+                border-top: 1px solid #000;
+                margin-top: 5px;
+                padding-top: 5px;
+            }
+
+        .thermal-barcode {
+            text-align: center;
+            margin: 5px 0;
+            padding: 3px;
+        }
+
+            .thermal-barcode svg, .thermal-barcode canvas {
+                max-width: 100%;
+                height: auto;
+            }
+
+        @@media print {
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body, html {
+                margin: 0;
+                padding: 0;
+                width: 80mm;
+            }
+
+            .thermal-invoice {
+                width: 80mm;
+                margin: 0;
+                padding: 2mm;
+                page-break-after: avoid;
+                page-break-inside: avoid;
+            }
+
+            @@page {
+                size: 80mm auto;
+                margin: 0mm;
+                padding: 0mm;
+            }
+        }
+
+        body.dark-mode {
+            background: #1a1a2e;
+            color: #e4e6eb;
+        }
+
+            body.dark-mode .header-card,
+            body.dark-mode .customers-card,
+            body.dark-mode .main-card,
+            body.dark-mode .search-card,
+            body.dark-mode .stat-card,
+            body.dark-mode .modal-content,
+            body.dark-mode .customer-card,
+            body.dark-mode .device-card,
+            body.dark-mode .employee-card,
+            body.dark-mode .transaction-item,
+            body.dark-mode .part-item,
+            body.dark-mode .installment-item,
+            body.dark-mode .history-item {
+                background: #16213e;
+                border-color: #0f3460;
+                color: #e4e6eb;
+            }
+
+            body.dark-mode .btn-primary {
+                background: #0f3460;
+            }
+
+                body.dark-mode .btn-primary:hover {
+                    background: #1a4a7a;
+                }
+
+            body.dark-mode .search-input,
+            body.dark-mode .form-control,
+            body.dark-mode .form-select {
+                background: #0f3460;
+                border-color: #1a4a7a;
+                color: #e4e6eb;
+            }
+
+                body.dark-mode .search-input:focus,
+                body.dark-mode .form-control:focus {
+                    border-color: #4361ee;
+                }
+
+            body.dark-mode .info-badge {
+                background: #0f3460;
+            }
+
+            body.dark-mode .modal-header {
+                border-bottom-color: #0f3460;
+            }
+
+            body.dark-mode .close-btn {
+                background: #0f3460;
+            }
+
+                body.dark-mode .close-btn:hover {
+                    background: #1a4a7a;
+                }
+
+            body.dark-mode .table {
+                color: #e4e6eb;
+            }
+
+            body.dark-mode .table-striped > tbody > tr:nth-of-type(odd) {
+                background-color: rgba(15, 52, 96, 0.5);
+            }
+
+            body.dark-mode .bg-light {
+                background-color: #0f3460 !important;
+            }
+
+            body.dark-mode .stat-value {
+                color: #e4e6eb;
+            }
+
+            body.dark-mode .summary-box {
+                background: linear-gradient(135deg, #0f3460, #16213e);
+            }
+
+        @@media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .customer-card {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+                .customer-card .customer-main-info {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+
+                .customer-card .customer-icon {
+                    width: 40px;
+                    height: 40px;
+                    font-size: 20px;
+                }
+
+                .customer-card .customer-info-group {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+
+                .customer-card .customer-actions {
+                    justify-content: flex-end;
+                }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <div class="header-card">
+            <div class="header-title">
+                <h1>
+                    <i class="fas fa-users"></i> إدارة العملاء
+                </h1>
+                <p>إدارة حسابات العملاء والديون والأقساط</p>
+            </div>
+            <div class="user-info">
+                <button class="dark-mode-toggle" onclick="toggleDarkMode()" title="تغيير الوضع">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <i class="fas fa-user-circle"></i> @username
+                <span class="mx-2">|</span>
+                <i class="fas fa-calendar"></i> @dayName @today.ToString("yyyy/MM/dd")
+            </div>
+        </div>
+
+        <div class="stats-grid" style="margin-bottom: 25px;">
+            <div class="stat-card" id="totalCustomers">
+                <div class="stat-label"><i class="fas fa-users"></i> إجمالي العملاء</div>
+                <div class="stat-value">-</div>
+            </div>
+            <div class="stat-card" id="customersWithDebt">
+                <div class="stat-label"><i class="fas fa-exclamation-triangle"></i> عملاء عليهم ديون</div>
+                <div class="stat-value">-</div>
+            </div>
+            <div class="stat-card" id="totalDebts">
+                <div class="stat-label"><i class="fas fa-money-bill-wave"></i> إجمالي الديون</div>
+                <div class="stat-value">-</div>
+            </div>
+            <div class="stat-card" id="overdueCount">
+                <div class="stat-label"><i class="fas fa-clock"></i> معاملات متأخرة</div>
+                <div class="stat-value">-</div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap;">
+            <button class="btn btn-success" onclick="showAddCustomerModal()">
+                <i class="fas fa-user-plus"></i> إضافة عميل جديد
+            </button>
+            <button class="btn btn-primary" onclick="loadCustomers()">
+                <i class="fas fa-sync-alt"></i> تحديث القائمة
+            </button>
+            <button class="btn btn-pdf" onclick="printActiveCustomersPDF()">
+                <i class="fas fa-file-pdf"></i> تقرير العملاء
+            </button>
+            <button class="btn btn-warning" onclick="showReportsModal()">
+                <i class="fas fa-chart-bar"></i> تقارير الديون
+            </button>
+            <button class="btn btn-info" onclick="exportToExcel()">
+                <i class="fas fa-file-excel"></i> تصدير Excel
+            </button>
+        </div>
+
+        <div class="customers-card">
+            <div class="card-header">
+                <h2><i class="fas fa-list"></i> قائمة العملاء</h2>
+                <span class="badge bg-info" id="totalCount">0</span>
+            </div>
+
+            <div class="search-section">
+                <input type="text" class="search-input" id="searchInput" placeholder="ابحث بالاسم أو رقم الهاتف..." autocomplete="off" oninput="searchCustomersInstant(this.value)">
+                <button class="btn btn-primary" onclick="loadCustomers()">
+                    <i class="fas fa-search"></i> بحث
+                </button>
+                <div id="searchResults" class="search-results" style="display: none; position: absolute; background: white; border: 1px solid #e9ecef; border-radius: 8px; margin-top: 5px; max-height: 300px; overflow-y: auto; z-index: 1000; width: 100%;"></div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('active', true)">العملاء النشطين</button>
+                <button class="tab" onclick="switchTab('deleted', false)">العملاء المحذوفون</button>
+                <button class="tab" onclick="switchTab('all', 'all')">كل العملاء</button>
+            </div>
+
+            <div id="customersList" class="customers-grid">
+                <div class="text-center text-muted py-5" style="grid-column: 1/-1;">
+                    <i class="fas fa-spinner fa-spin fa-3x mb-3"></i>
+                    <h5>جاري تحميل البيانات...</h5>
+                </div>
+            </div>
+        </div>
+
+        <div class="customers-card" style="margin-top: 25px;">
+            <div class="card-header">
+                <h2><i class="fas fa-exclamation-triangle text-danger"></i> عملاء معرضون للخطر</h2>
+                <button class="btn btn-pdf btn-sm" onclick="printRiskyCustomersPDF()">
+                    <i class="fas fa-print"></i> طباعة
+                </button>
+            </div>
+            <div id="riskyCustomersList" class="table-responsive">
+                <div class="text-center text-muted py-3">جاري التحميل...</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="customerModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="customerModalTitle">إضافة عميل جديد</h3>
+                <button class="close-btn" onclick="closeCustomerModal()">إغلاق</button>
+            </div>
+            <form id="customerForm">
+                <input type="hidden" id="customerId" value="0" />
+                <div class="form-group">
+                    <label class="form-label">الاسم الكامل *</label>
+                    <input type="text" class="form-control" id="fullName" required />
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">رقم الهاتف *</label>
+                        <input type="text" class="form-control" id="phoneNumber" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">هاتف بديل</label>
+                        <input type="text" class="form-control" id="alternativePhone" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">الرقم القومي</label>
+                        <input type="text" class="form-control" id="idNumber" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">البريد الإلكتروني</label>
+                        <input type="email" class="form-control" id="email" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">العنوان</label>
+                    <input type="text" class="form-control" id="address" />
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">نوع العميل</label>
+                        <select class="form-control" id="customerType">
+                            <option value="عادي">عادي</option>
+                            <option value="مميز">مميز</option>
+                            <option value="شركة">شركة</option>
+                            <option value="تاجر">تاجر</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">حد الدين الأقصى</label>
+                        <input type="number" class="form-control" id="maxDebtLimit" min="0" step="0.01" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">ملاحظات</label>
+                    <textarea class="form-control" id="notes" rows="2"></textarea>
+                </div>
+                <div style="margin-top: 20px;">
+                    <button type="button" class="btn btn-success" onclick="saveCustomer()">
+                        <i class="fas fa-save"></i> حفظ
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeCustomerModal()">
+                        <i class="fas fa-times"></i> إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="customerDetailsModal" class="modal">
+        <div class="modal-content modal-xl">
+            <div class="modal-header">
+                <h3 id="detailsCustomerName">تفاصيل العميل</h3>
+                <button class="close-btn" onclick="closeDetailsModal()">إغلاق</button>
+            </div>
+
+            <div class="summary-box" id="customerSummary"></div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchDetailsTab('info', true)">معلومات العميل</button>
+                <button class="tab" onclick="switchDetailsTab('transactions', false)">المعاملات</button>
+                <button class="tab" onclick="switchDetailsTab('debts', false)">الديون النشطة</button>
+                <button class="tab" onclick="switchDetailsTab('installments', false)">الأقساط</button>
+                <button class="tab" onclick="switchDetailsTab('analysis', false)">تحليل مالي</button>
+            </div>
+
+            <div id="infoTab" class="tab-content active">
+                <div id="customerInfo"></div>
+                <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-primary" onclick="showAddTransactionModal()">
+                        <i class="fas fa-plus"></i> إضافة معاملة
+                    </button>
+                    <button class="btn btn-pdf" onclick="printCustomerPDF(currentCustomerId)">
+                        <i class="fas fa-file-pdf"></i> طباعة بيانات العميل
+                    </button>
+                    <button class="btn btn-invoice" onclick="printCustomerInvoice(currentCustomerId)">
+                        <i class="fas fa-receipt"></i> فاتورة
+                    </button>
+                    <button class="btn btn-warning" onclick="editCurrentCustomer()">
+                        <i class="fas fa-edit"></i> تعديل البيانات
+                    </button>
+                    <button class="btn btn-danger" onclick="deleteCurrentCustomer()">
+                        <i class="fas fa-trash"></i> حذف (ناعم)
+                    </button>
+                    <button class="btn btn-danger-hard" onclick="hardDeleteCurrentCustomer()">
+                        <i class="fas fa-trash-alt"></i> حذف نهائي
+                    </button>
+                </div>
+            </div>
+
+            <div id="transactionsTab" class="tab-content">
+                <div class="stats-grid" id="transactionsStats"></div>
+                <div id="transactionsList"></div>
+            </div>
+
+            <div id="debtsTab" class="tab-content">
+                <div id="debtsList"></div>
+            </div>
+
+            <div id="installmentsTab" class="tab-content">
+                <div id="installmentsSummary"></div>
+                <div id="installmentsList"></div>
+            </div>
+
+            <div id="analysisTab" class="tab-content">
+                <div id="financialAnalysis"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="transactionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="transactionModalTitle">إضافة معاملة جديدة</h3>
+                <button class="close-btn" onclick="closeTransactionModal()">إغلاق</button>
+            </div>
+            <form id="transactionForm">
+                <input type="hidden" id="transactionCustomerId" value="0" />
+                <div class="form-group">
+                    <label class="form-label">نوع المعاملة</label>
+                    <select class="form-control" id="transactionType" onchange="toggleInstallmentFields()">
+                        <option value="دين">دين / قرض</option>
+                        <option value="دفعة">دفعة / سداد</option>
+                        <option value="تسوية">تسوية</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">المبلغ</label>
+                    <input type="number" class="form-control" id="transactionAmount" required min="0" step="0.01" />
+                </div>
+                <div class="form-group" id="paidAmountGroup">
+                    <label class="form-label">المبلغ المدفوع</label>
+                    <input type="number" class="form-control" id="paidAmount" value="0" min="0" step="0.01" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">طريقة الدفع</label>
+                    <select class="form-control" id="paymentMethod">
+                        <option value="نقدي">نقدي</option>
+                        <option value="تحويل بنكي">تحويل بنكي</option>
+                        <option value="شبكة">شبكة</option>
+                        <option value="شيك">شيك</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">تاريخ الاستحقاق</label>
+                    <input type="date" class="form-control" id="dueDate" />
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="isInstallment" onchange="toggleInstallmentFields()" />
+                        تقسيط المبلغ
+                    </label>
+                </div>
+                <div id="installmentFields" style="display: none;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">عدد الأقساط</label>
+                            <input type="number" class="form-control" id="installmentCount" min="1" value="2" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">الفترة (بالأيام)</label>
+                            <input type="number" class="form-control" id="installmentPeriod" value="30" />
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">ملاحظات</label>
+                    <textarea class="form-control" id="transactionNotes" rows="2"></textarea>
+                </div>
+                <div style="margin-top: 20px;">
+                    <button type="button" class="btn btn-success" onclick="saveTransaction()">
+                        <i class="fas fa-save"></i> حفظ
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeTransactionModal()">
+                        <i class="fas fa-times"></i> إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="reportsModal" class="modal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3>تقارير الديون</h3>
+                <button class="close-btn" onclick="closeReportsModal()">إغلاق</button>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">من تاريخ</label>
+                    <input type="date" class="form-control" id="reportFromDate" value="@DateTime.Now.AddMonths(-1).ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">إلى تاريخ</label>
+                    <input type="date" class="form-control" id="reportToDate" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">عميل</label>
+                    <select class="form-control" id="reportCustomerId">
+                        <option value="">كل العملاء</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <button class="btn btn-primary" onclick="loadReports()">
+                    <i class="fas fa-chart-line"></i> عرض التقرير
+                </button>
+                <button class="btn btn-pdf" onclick="printReportsPDF()">
+                    <i class="fas fa-file-pdf"></i> طباعة PDF
+                </button>
+                <button class="btn btn-success" onclick="exportReportsToExcel()">
+                    <i class="fas fa-file-excel"></i> تصدير Excel
+                </button>
+            </div>
+            <div id="reportsSummary" class="stats-grid"></div>
+            <div id="reportsList"></div>
+        </div>
+    </div>
+
+    <!-- ===== مودال الفاتورة (مطابق لفاتورة الصيانة) ===== -->
+    <div id="invoiceModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-receipt"></i> فاتورة العميل</h3>
+                <button class="close-btn" onclick="closeInvoiceModal()">✕ إغلاق</button>
+            </div>
+            <div id="invoiceContent" class="invoice-card" style="max-height: 70vh; overflow-y: auto;"></div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px; padding-top: 15px; border-top: 1px solid #e9ecef;">
+                <button class="btn btn-print" onclick="printCustomerThermalInvoice()">
+                    <i class="fas fa-print"></i> طباعة فاتورة
+                </button>
+                <button class="btn btn-download" onclick="downloadCustomerInvoicePDF()">
+                    <i class="fas fa-download"></i> تنزيل PDF
+                </button>
+                <button class="btn btn-secondary" onclick="closeInvoiceModal()">
+                    <i class="fas fa-times"></i> إغلاق
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== قالب الفاتورة الحرارية (مطابق لفاتورة الصيانة) ===== -->
+    <div id="customerThermalInvoice" style="display: none;">
+        <div class="thermal-invoice" style="width: 80mm; background: white; padding: 2mm; font-family: 'Courier New', monospace; direction: rtl;">
+            <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 3px; margin-bottom: 5px;">
+                <div style="font-size: 16px; font-weight: bold;">📱 Mobile Shop</div>
+                <div style="font-size: 9px; color: #333;">مركز خدمة عملاء</div>
+                <div style="font-size: 9px;">📞 01064211484</div>
+                <div style="font-size: 12px; font-weight: bold; margin-top: 3px;">بطاقة بيانات عميل</div>
+            </div>
+
+            <div id="customerThermalInfo"></div>
+
+            <div id="customerThermalBarcode" style="text-align: center; margin: 5px 0; padding: 3px;">
+                <svg id="customerBarcodeSvg" style="max-width: 100%; height: auto;"></svg>
+            </div>
+
+            <div id="customerThermalTransactions"></div>
+
+            <div id="customerThermalSummary"></div>
+
+            <div id="customerThermalFooter" style="text-align: center; font-size: 8px; margin-top: 6px; padding-top: 3px; border-top: 1px dashed #000;">
+                شكراً لثقتكم بنا 🌟<br />
+                نتمنى لكم خدمة مميزة
+            </div>
+            <div id="customerThermalDate" style="font-size: 7px; text-align: center; margin-top: 3px; color: #666;"></div>
+        </div>
+    </div>
+
+    <div id="customerHistoryModal" class="modal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3 id="customerHistoryName">تاريخ العميل</h3>
+                <button class="close-btn" onclick="closeCustomerHistoryModal()">إغلاق</button>
+            </div>
+            <div id="customerHistoryContent"></div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let currentCustomerId = 0;
+        let currentCustomer = null;
+        let showDeleted = false;
+        let searchTimeout = null;
+        let currentInvoiceData = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCustomers();
+            loadDashboardStats();
+            loadRiskyCustomers();
+            loadCustomersForSelect();
+
+            if (localStorage.getItem('darkMode') === 'true') {
+                document.body.classList.add('dark-mode');
+                const toggleBtn = document.querySelector('.dark-mode-toggle i');
+                if (toggleBtn) toggleBtn.className = 'fas fa-sun';
+            }
+        });
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const isDarkMode = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDarkMode);
+            const icon = document.querySelector('.dark-mode-toggle i');
+            if (icon) {
+                icon.className = isDarkMode ? 'fas fa-sun' : 'fas fa-moon';
+            }
+        }
+
+        function loadDashboardStats() {
+            fetch('/Customers/GetDashboardStats')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const stats = data.stats;
+                        document.getElementById('totalCustomers').innerHTML = `<div class="stat-label"><i class="fas fa-users"></i> إجمالي العملاء</div><div class="stat-value">${stats.totalCustomers}</div>`;
+                        document.getElementById('customersWithDebt').innerHTML = `<div class="stat-label"><i class="fas fa-exclamation-triangle"></i> عملاء عليهم ديون</div><div class="stat-value">${stats.customersWithDebt}</div>`;
+                        document.getElementById('totalDebts').innerHTML = `<div class="stat-label"><i class="fas fa-money-bill-wave"></i> إجمالي الديون</div><div class="stat-value">${stats.totalDebts.toLocaleString()} ج.م</div>`;
+                        document.getElementById('overdueCount').innerHTML = `<div class="stat-label"><i class="fas fa-clock"></i> معاملات متأخرة</div><div class="stat-value">${stats.overdueTransactions}</div>`;
+                    }
+                }).catch(err => console.error('Dashboard stats error:', err));
+        }
+
+        function loadRiskyCustomers() {
+            fetch('/Customers/GetRiskyCustomers')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.customers.length > 0) {
+                        let html = '<div class="table-responsive"><table class="table table-hover"><thead> <th>العميل</th><th>رقم الهاتف</th><th>الدين الحالي</th><th>الحد الأقصى</th><th>النسبة</th><th>الحالة</th><th></th> </thead><tbody>';
+                        data.customers.forEach(c => {
+                            const barColor = c.debtPercentage > 90 ? 'bg-danger' : (c.debtPercentage > 70 ? 'bg-warning' : 'bg-info');
+                            html += `<tr onclick="showCustomerDetails(${c.id})" style="cursor: pointer;">
+                                        <td>${c.fullName}</td>
+                                        <td>${c.phoneNumber}</td>
+                                        <td class="text-danger fw-bold">${c.currentDebt.toLocaleString()} ج.م</td>
+                                        <td>${c.maxDebtLimit.toLocaleString()} ج.م</td>
+                                        <td><div class="progress" style="height: 20px;"><div class="progress-bar ${barColor}" style="width: ${c.debtPercentage}%;">${c.debtPercentage.toFixed(1)}%</div></div></td>
+                                        <td><span class="badge ${c.debtPercentage > 90 ? 'bg-danger' : 'bg-warning'}">${c.warningMessage}</span></td>
+                                        <td><button class="btn btn-sm btn-primary" onclick="showCustomerDetails(${c.id})"><i class="fas fa-eye"></i></button></td>
+                                    </tr>`;
+                        });
+                        html += '</tbody>  </div>';
+                        document.getElementById('riskyCustomersList').innerHTML = html;
+                    } else {
+                        document.getElementById('riskyCustomersList').innerHTML = '<div class="text-center text-success py-4"><i class="fas fa-check-circle fa-3x mb-3"></i><h5>لا يوجد عملاء معرضون للخطر</h5></div>';
+                    }
+                }).catch(err => console.error('Risky customers error:', err));
+        }
+
+        function loadCustomersForSelect() {
+            fetch('/Customers/GetAllCustomers?showDeleted=false')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const select = document.getElementById('reportCustomerId');
+                        select.innerHTML = '<option value="">كل العملاء</option>';
+                        data.customers.forEach(c => {
+                            select.innerHTML += `<option value="${c.id}">${c.fullName} (${c.phoneNumber})</option>`;
+                        });
+                    }
+                }).catch(err => console.error('Load customers for select error:', err));
+        }
+
+        function searchCustomersInstant(term) {
+            clearTimeout(searchTimeout);
+            term = term.trim();
+            if (term.length < 2) {
+                document.getElementById('searchResults').style.display = 'none';
+                return;
+            }
+            searchTimeout = setTimeout(() => {
+                fetch(`/Customers/SearchCustomers?term=${encodeURIComponent(term)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success && data.customers.length > 0) {
+                            let html = '';
+                            data.customers.forEach(c => {
+                                html += `<div class="search-result-item" onclick="showCustomerDetails(${c.id})" style="padding: 10px 15px; cursor: pointer; border-bottom: 1px solid #f0f0f0; transition: all 0.3s;">
+                                            <div><strong>${c.fullName}</strong></div>
+                                            <div style="font-size: 12px; color: #666;">
+                                                <span>${c.phoneNumber}</span> |
+                                                <span class="${c.currentDebt > 0 ? 'text-danger' : 'text-success'}">الدين: ${c.currentDebt.toLocaleString()} ج.م</span>
+                                            </div>
+                                        </div>`;
+                            });
+                            document.getElementById('searchResults').innerHTML = html;
+                            document.getElementById('searchResults').style.display = 'block';
+                        } else {
+                            document.getElementById('searchResults').innerHTML = '<div class="p-3 text-center text-muted">لا توجد نتائج</div>';
+                            document.getElementById('searchResults').style.display = 'block';
+                        }
+                    }).catch(err => console.error('Search error:', err));
+            }, 300);
+        }
+
+        function loadCustomers() {
+            const search = document.getElementById('searchInput').value;
+            let url = '';
+            if (showDeleted === 'all') {
+                url = `/Customers/GetAllCustomers?search=${encodeURIComponent(search)}&showDeleted=all`;
+            } else {
+                url = `/Customers/GetAllCustomers?search=${encodeURIComponent(search)}&showDeleted=${showDeleted}`;
+            }
+            fetch(url).then(res => res.json()).then(data => {
+                if (data.success) {
+                    displayCustomers(data.customers);
+                    document.getElementById('totalCount').innerText = data.customers.length;
+                } else { alert('خطأ في تحميل العملاء: ' + data.message); }
+            }).catch(err => { console.error('Load customers error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+        }
+
+        function displayCustomers(customers) {
+            const container = document.getElementById('customersList');
+            if (customers.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-5"><i class="fas fa-users fa-3x mb-3"></i><h5>لا يوجد عملاء</h5></div>';
+                return;
+            }
+            let html = '';
+            customers.forEach(c => {
+                const debtClass = c.currentDebt > 0 ? 'debt' : '';
+                const isDeleted = c.isDeleted ? 'deleted' : '';
+                let actionsHtml = '';
+                if (c.isDeleted) {
+                    actionsHtml = `<button class="btn btn-sm btn-success" onclick="restoreCustomer(${c.id})"><i class="fas fa-undo"></i> استعادة</button>`;
+                } else if (showDeleted === 'all') {
+                    actionsHtml = `<button class="btn btn-sm btn-info" onclick="showCustomerDetails(${c.id})"><i class="fas fa-eye"></i> عرض</button>
+                                   <button class="btn btn-sm btn-warning" onclick="editCustomer(${c.id})"><i class="fas fa-edit"></i></button>
+                                   <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})"><i class="fas fa-trash"></i></button>`;
+                } else {
+                    actionsHtml = `<button class="btn btn-sm btn-warning" onclick="editCustomer(${c.id})"><i class="fas fa-edit"></i></button>
+                                   <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})"><i class="fas fa-trash"></i></button>
+                                   <button class="btn btn-sm btn-pdf" onclick="printCustomerPDF(${c.id})"><i class="fas fa-print"></i></button>
+                                   <button class="btn btn-sm btn-invoice" onclick="printCustomerInvoice(${c.id})"><i class="fas fa-receipt"></i></button>`;
+                }
+                const typeClass = c.customerType === 'مميز' ? 'badge-warning' : (c.customerType === 'تاجر' ? 'badge-purple' : 'badge-success');
+                html += `<div class="customer-card ${debtClass} ${isDeleted}" onclick="showCustomerDetails(${c.id})">
+                            ${c.currentDebt > 0 ? '<span class="overdue-badge" style="position:absolute;top:10px;left:10px;background:#dc3545;color:white;padding:3px 8px;border-radius:12px;font-size:11px;"><i class="fas fa-exclamation-triangle"></i> دين</span>' : ''}
+                            ${c.isDeleted ? '<span class="deleted-badge" style="position:absolute;top:10px;left:10px;background:#6c757d;color:white;padding:3px 8px;border-radius:12px;font-size:11px;"><i class="fas fa-trash"></i> محذوف</span>' : ''}
+                            <div class="customer-main-info">
+                                <div class="customer-icon"><i class="fas fa-user"></i></div>
+                                <div class="customer-details">
+                                    <div style="font-weight: 700; color: var(--primary-color); font-size: 16px;">${c.fullName}</div>
+                                    <div style="font-size: 12px; color: #6c757d;">كود: ${c.customerCode}</div>
+                                </div>
+                            </div>
+                            <div class="customer-info-group">
+                                <div class="info-badge"><i class="fas fa-phone"></i><span>${c.phoneNumber}</span></div>
+                                <div class="info-badge"><i class="fas fa-money-bill-wave"></i><span>الدين: ${c.currentDebt.toLocaleString()} ج.م</span></div>
+                                <div><span class="debt-badge ${typeClass}">${c.customerType}</span></div>
+                                <div class="info-badge"><i class="fas fa-exchange-alt"></i><span>معاملات: ${c.transactionsCount}</span></div>
+                            </div>
+                            <div class="customer-actions" onclick="event.stopPropagation()">${actionsHtml}</div>
+                        </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function restoreCustomer(id) {
+            if (confirm('هل أنت متأكد من استعادة هذا العميل؟')) {
+                fetch(`/Customers/RestoreCustomer?id=${id}`, { method: 'POST' }).then(res => res.json()).then(data => {
+                    if (data.success) { alert(data.message); loadCustomers(); loadDashboardStats(); loadRiskyCustomers(); }
+                    else { alert(data.message); }
+                }).catch(err => { console.error('Restore error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+            }
+        }
+
+        function hardDeleteCustomer(id, customerName, currentDebt) {
+            const message = `⚠️ تحذير شديد!\n\nأنت على وشك حذف العميل "${customerName}" نهائياً.\nالمبلغ المتبقي عليه: ${currentDebt.toLocaleString()} ج.م\n\nهذا الإجراء لا يمكن التراجع عنه وسيحذف كل معاملاته!`;
+            if (confirm(message) && confirm('❓❓ تأكيد نهائي: هل أنت متأكد تماماً من الحذف النهائي؟')) {
+                fetch(`/Customers/HardDeleteCustomer?id=${id}`, { method: 'POST' }).then(res => res.json()).then(data => {
+                    if (data.success) { alert(data.message); closeDetailsModal(); loadCustomers(); loadDashboardStats(); loadRiskyCustomers(); }
+                    else { alert('❌ ' + data.message); }
+                }).catch(err => { console.error('Hard delete error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+            }
+        }
+
+        function hardDeleteCurrentCustomer() { if (currentCustomer) hardDeleteCustomer(currentCustomerId, currentCustomer.fullName, currentCustomer.currentDebt); }
+
+        function switchTab(tab, value) {
+            document.querySelectorAll('.tabs .tab').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            showDeleted = value;
+            loadCustomers();
+        }
+
+        function showAddCustomerModal() {
+            document.getElementById('customerModalTitle').innerText = 'إضافة عميل جديد';
+            document.getElementById('customerId').value = '0';
+            document.getElementById('fullName').value = '';
+            document.getElementById('phoneNumber').value = '';
+            document.getElementById('alternativePhone').value = '';
+            document.getElementById('idNumber').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('address').value = '';
+            document.getElementById('customerType').value = 'عادي';
+            document.getElementById('maxDebtLimit').value = '';
+            document.getElementById('notes').value = '';
+            document.getElementById('customerModal').style.display = 'block';
+        }
+
+        function closeCustomerModal() { document.getElementById('customerModal').style.display = 'none'; }
+
+        function saveCustomer() {
+            const id = document.getElementById('customerId').value;
+            const data = {
+                id: id, fullName: document.getElementById('fullName').value, phoneNumber: document.getElementById('phoneNumber').value,
+                alternativePhone: document.getElementById('alternativePhone').value || null, idNumber: document.getElementById('idNumber').value || null,
+                email: document.getElementById('email').value || null, address: document.getElementById('address').value || null,
+                customerType: document.getElementById('customerType').value, maxDebtLimit: document.getElementById('maxDebtLimit').value ? parseFloat(document.getElementById('maxDebtLimit').value) : null,
+                notes: document.getElementById('notes').value || null, isActive: true
+            };
+            if (!data.fullName) { alert('❌ الرجاء إدخال اسم العميل'); return; }
+            if (!data.phoneNumber) { alert('❌ الرجاء إدخال رقم الهاتف'); return; }
+            const url = id === '0' ? '/Customers/AddCustomer' : '/Customers/UpdateCustomer';
+            fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+                .then(res => res.json()).then(data => {
+                    if (data.success) { alert(data.message); closeCustomerModal(); loadCustomers(); loadDashboardStats(); loadRiskyCustomers(); loadCustomersForSelect(); }
+                    else { alert(data.message); }
+                }).catch(err => { console.error('Save customer error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+        }
+
+        function editCustomer(id) {
+            fetch(`/Customers/GetCustomerDetails?id=${id}`).then(res => res.json()).then(data => {
+                if (data.success) {
+                    const c = data.customer;
+                    document.getElementById('customerModalTitle').innerText = 'تعديل بيانات العميل';
+                    document.getElementById('customerId').value = id;
+                    document.getElementById('fullName').value = c.fullName;
+                    document.getElementById('phoneNumber').value = c.phoneNumber;
+                    document.getElementById('alternativePhone').value = c.alternativePhone || '';
+                    document.getElementById('idNumber').value = c.idNumber || '';
+                    document.getElementById('email').value = c.email || '';
+                    document.getElementById('address').value = c.address || '';
+                    document.getElementById('customerType').value = c.customerType;
+                    document.getElementById('maxDebtLimit').value = c.maxDebtLimit || '';
+                    document.getElementById('notes').value = c.notes || '';
+                    document.getElementById('customerModal').style.display = 'block';
+                }
+            }).catch(err => { console.error('Edit customer error:', err); alert('حدث خطأ في تحميل بيانات العميل'); });
+        }
+
+        function deleteCustomer(id) {
+            if (confirm('هل أنت متأكد من حذف هذا العميل؟')) {
+                fetch(`/Customers/SoftDeleteCustomer?id=${id}`, { method: 'POST' }).then(res => res.json()).then(data => {
+                    if (data.success) { alert(data.message); loadCustomers(); loadDashboardStats(); loadRiskyCustomers(); }
+                    else { alert(data.message); }
+                }).catch(err => { console.error('Delete error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+            }
+        }
+
+        function showCustomerDetails(id) {
+            currentCustomerId = id;
+            fetch(`/Customers/GetCustomerDetails?id=${id}`).then(res => res.json()).then(data => {
+                if (data.success) {
+                    currentCustomer = data.customer;
+                    document.getElementById('detailsCustomerName').innerText = `تفاصيل العميل: ${data.customer.fullName}`;
+                    document.getElementById('customerSummary').innerHTML = `<div class="summary-item"><div class="summary-value">${data.customer.currentDebt.toLocaleString()} ج.م</div><div class="summary-label">الدين الحالي</div></div><div class="summary-item"><div class="summary-value amount-positive">${data.customer.totalPaid.toLocaleString()} ج.م</div><div class="summary-label">إجمالي المدفوع</div></div><div class="summary-item"><div class="summary-value">${data.customer.activeTransactions}</div><div class="summary-label">معاملات نشطة</div></div><div class="summary-item"><div class="summary-value amount-negative">${data.customer.overdueTransactions}</div><div class="summary-label">معاملات متأخرة</div></div>`;
+                    let infoHtml = `<div class="stats-grid"><div class="stat-card"><div class="stat-value">${data.customer.currentDebt.toLocaleString()} ج.م</div><div class="stat-label">الدين الحالي</div></div><div class="stat-card"><div class="stat-value">${data.customer.totalPaid.toLocaleString()} ج.م</div><div class="stat-label">إجمالي المدفوع</div></div><div class="stat-card"><div class="stat-value">${data.customer.activeTransactions}</div><div class="stat-label">معاملات نشطة</div></div><div class="stat-card"><div class="stat-value">${data.customer.overdueTransactions}</div><div class="stat-label">معاملات متأخرة</div></div></div><div style="padding: 15px; background: #f8f9fa; border-radius: 8px;"><p><strong>📞 رقم الهاتف:</strong> ${data.customer.phoneNumber}</p><p><strong>📱 هاتف بديل:</strong> ${data.customer.alternativePhone || 'لا يوجد'}</p><p><strong>🆔 الرقم القومي:</strong> ${data.customer.idNumber || 'لا يوجد'}</p><p><strong>✉️ البريد الإلكتروني:</strong> ${data.customer.email || 'لا يوجد'}</p><p><strong>🏠 العنوان:</strong> ${data.customer.address || 'لا يوجد'}</p><p><strong>🏷️ نوع العميل:</strong> <span class="badge ${data.customer.customerType === 'مميز' ? 'bg-warning' : (data.customer.customerType === 'تاجر' ? 'bg-purple' : 'bg-success')}">${data.customer.customerType}</span></p><p><strong>💰 حد الدين الأقصى:</strong> ${data.customer.maxDebtLimit ? data.customer.maxDebtLimit.toLocaleString() + ' ج.م' : 'لا يوجد'}</p><p><strong>📅 تاريخ الإضافة:</strong> ${new Date(data.customer.createdAt).toLocaleDateString('ar-EG')}</p><p><strong>👤 أضيف بواسطة:</strong> ${data.customer.createdByName}</p><p><strong>📝 ملاحظات:</strong> ${data.customer.notes || 'لا يوجد'}</p></div>`;
+                    document.getElementById('customerInfo').innerHTML = infoHtml;
+                    displayTransactions(data.customer.recentTransactions);
+                    const activeDebts = data.customer.recentTransactions ? data.customer.recentTransactions.filter(t => t.status === 'نشط' && t.remainingAmount > 0) : [];
+                    displayActiveDebts(activeDebts);
+                    displayInstallments(data.customer.recentTransactions || []);
+                    displayFinancialAnalysis(data.customer);
+                    document.getElementById('customerDetailsModal').style.display = 'block';
+                }
+            }).catch(err => { console.error('Show details error:', err); alert('حدث خطأ في تحميل بيانات العميل'); });
+        }
+
+        function displayTransactions(transactions) {
+            if (!transactions || transactions.length === 0) {
+                document.getElementById('transactionsList').innerHTML = '<p class="text-center text-muted py-3">لا توجد معاملات</p>';
+                document.getElementById('transactionsStats').innerHTML = '';
+                return;
+            }
+            let totalDebts = 0, totalPaid = 0, totalRemaining = 0;
+            transactions.forEach(t => {
+                if (t.transactionType === 'دين') totalDebts += t.amount;
+                totalPaid += t.paidAmount;
+                totalRemaining += t.remainingAmount;
+            });
+            document.getElementById('transactionsStats').innerHTML = `<div class="stat-card"><div class="stat-value amount-negative">${totalDebts.toLocaleString()} ج.م</div><div class="stat-label">إجمالي الديون</div></div><div class="stat-card"><div class="stat-value amount-positive">${totalPaid.toLocaleString()} ج.م</div><div class="stat-label">إجمالي المدفوع</div></div><div class="stat-card"><div class="stat-value amount-primary">${totalRemaining.toLocaleString()} ج.م</div><div class="stat-label">المتبقي</div></div>`;
+            let html = '<div class="transactions-list">';
+            transactions.forEach(t => {
+                const statusClass = t.status === 'مكتمل' ? 'badge-success' : (t.status === 'متأخر' ? 'badge-danger' : 'badge-warning');
+                const overdueBadge = t.isOverdue ? '<span class="badge bg-danger me-2">⚠️ متأخر ' + t.overdueDays + ' يوم</span>' : '';
+                html += `<div class="transaction-item ${t.isOverdue ? 'border-danger' : ''}">
+                            <div class="transaction-header">
+                                <span><span class="transaction-type">${t.transactionType}</span> ${overdueBadge}</span>
+                                <span class="transaction-status ${statusClass}">${t.status}</span>
+                            </div>
+                            <div style="font-size: 13px;">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div>💰 المبلغ: ${t.amount.toLocaleString()} ج.م</div>
+                                        <div>💵 مدفوع: ${t.paidAmount.toLocaleString()} ج.م</div>
+                                        <div>📊 المتبقي: <span class="fw-bold ${t.remainingAmount > 0 ? 'text-danger' : 'text-success'}">${t.remainingAmount.toLocaleString()} ج.م</span></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div>📅 التاريخ: ${new Date(t.transactionDate).toLocaleString('ar-EG')}</div>
+                                        ${t.dueDate ? `<div>⏰ تاريخ الاستحقاق: ${new Date(t.dueDate).toLocaleDateString('ar-EG')}</div>` : ''}
+                                        <div>👤 بواسطة: ${t.createdByName}</div>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <div class="d-flex justify-content-between"><small>نسبة السداد</small><small class="fw-bold ${t.paidPercentage >= 100 ? 'text-success' : ''}">${t.paidPercentage.toFixed(1)}%</small></div>
+                                    <div class="progress" style="height: 8px;"><div class="progress-bar ${t.paidPercentage >= 100 ? 'bg-success' : 'bg-primary'}" style="width: ${Math.min(t.paidPercentage, 100)}%;"></div></div>
+                                </div>
+                            </div>
+                        </div>`;
+            });
+            html += '</div>';
+            document.getElementById('transactionsList').innerHTML = html;
+        }
+
+        function displayActiveDebts(debts) {
+            if (!debts || debts.length === 0) { document.getElementById('debtsList').innerHTML = '<p class="text-center text-muted py-3">لا توجد ديون نشطة</p>'; return; }
+            let html = '<div class="table-responsive"><table class="table table-bordered"><thead> <th>رقم المعاملة</th><th>المبلغ</th><th>المدفوع</th><th>المتبقي</th><th>تاريخ الاستحقاق</th><th>الحالة</th><th>إجراءات</th> </thead><tbody>';
+            debts.forEach(d => {
+                html += `<tr>
+                            <td>${d.transactionNumber}</td>
+                            <td>${d.amount.toLocaleString()} ج.م</td>
+                            <td>${d.paidAmount.toLocaleString()} ج.م</td>
+                            <td class="fw-bold text-danger">${d.remainingAmount.toLocaleString()} ج.م</td>
+                            <td>${d.dueDate ? new Date(d.dueDate).toLocaleDateString('ar-EG') : '-'}</td>
+                            <td><span class="badge ${d.isOverdue ? 'bg-danger' : 'bg-warning'}">${d.isOverdue ? 'متأخر' : 'نشط'}</span></td>
+                            <td><button class="btn btn-sm btn-success" onclick="quickPayment(${d.id}, ${d.remainingAmount})"><i class="fas fa-money-bill"></i> دفع</button></td>
+                        </tr>`;
+            });
+            html += '</tbody>  </div>';
+            document.getElementById('debtsList').innerHTML = html;
+        }
+
+        function quickPayment(transactionId, amount) {
+            const paidAmount = prompt('المبلغ المدفوع:', amount);
+            if (paidAmount === null) return;
+            const paidValue = parseFloat(paidAmount);
+            if (isNaN(paidValue) || paidValue <= 0) { alert('❌ الرجاء إدخال مبلغ صحيح'); return; }
+            const data = { customerId: currentCustomerId, transactionType: 'دفعة', amount: paidValue, paidAmount: paidValue, dueDate: new Date().toISOString().split('T')[0], notes: 'دفعة سريعة', isInstallment: false };
+            fetch('/Customers/AddTransaction', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+                .then(res => res.json()).then(data => { if (data.success) { alert(data.message); showCustomerDetails(currentCustomerId); loadDashboardStats(); loadRiskyCustomers(); if (data.invoice) setTimeout(() => printCustomerInvoice(data.invoice), 500); } else { alert('❌ ' + data.message); } })
+                .catch(err => { console.error('Quick payment error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+        }
+
+        function displayInstallments(transactions) {
+            const installmentTransactions = transactions.filter(t => t.isInstallment);
+            if (installmentTransactions.length === 0) { document.getElementById('installmentsSummary').innerHTML = '<p class="text-center text-muted py-3">لا توجد معاملات مقسمة لأقساط</p>'; document.getElementById('installmentsList').innerHTML = ''; return; }
+            let totalInstallments = 0, paidInstallments = 0, totalAmount = 0, paidAmount = 0;
+            installmentTransactions.forEach(t => { if (t.installments) { totalInstallments += t.installments.length; paidInstallments += t.installments.filter(i => i.isPaid).length; totalAmount += t.amount; paidAmount += t.paidAmount; } });
+            const progress = totalInstallments > 0 ? (paidInstallments * 100 / totalInstallments) : 0;
+            document.getElementById('installmentsSummary').innerHTML = `<div class="stats-grid"><div class="stat-card"><div class="stat-value">${installmentTransactions.length}</div><div class="stat-label">معاملات مقسمة</div></div><div class="stat-card"><div class="stat-value">${totalInstallments}</div><div class="stat-label">إجمالي الأقساط</div></div><div class="stat-card"><div class="stat-value">${paidInstallments}</div><div class="stat-label">أقساط مدفوعة</div></div><div class="stat-card"><div class="stat-value">${progress.toFixed(1)}%</div><div class="stat-label">نسبة التقدم</div></div></div><div class="progress mb-3" style="height: 20px;"><div class="progress-bar ${progress >= 100 ? 'bg-success' : 'bg-primary'}" style="width: ${progress}%;">${progress.toFixed(1)}%</div></div>`;
+            let listHtml = '';
+            installmentTransactions.forEach(t => {
+                listHtml += `<div class="transaction-item"><div class="transaction-header"><span class="transaction-type">${t.transactionNumber}</span><span class="badge bg-info">${t.installments ? t.installments.length : 0} أقساط</span></div>`;
+                if (t.installments) {
+                    listHtml += '<div class="installments-grid mt-2">';
+                    t.installments.forEach(i => {
+                        const paidClass = i.isPaid ? 'paid' : '';
+                        const overdueClass = i.isOverdue ? 'overdue' : '';
+                        listHtml += `<div class="installment-item ${paidClass} ${overdueClass}" onclick="payInstallment(${i.id}, ${i.amount})">
+                                        <div class="installment-number">القسط ${i.installmentNumber}</div>
+                                        <div class="installment-amount">${i.amount.toLocaleString()} ج.م</div>
+                                        <div class="installment-due">${new Date(i.dueDate).toLocaleDateString('ar-EG')}</div>
+                                        ${i.isOverdue ? '<div class="text-danger"><i class="fas fa-exclamation-circle"></i> متأخر ' + i.overdueDays + ' يوم</div>' : ''}
+                                        ${i.isPaid ? '<div><i class="fas fa-check-circle text-success"></i> مدفوع</div>' : ''}
+                                    </div>`;
+                    });
+                    listHtml += '</div>';
+                }
+                listHtml += '</div>';
+            });
+            document.getElementById('installmentsList').innerHTML = listHtml;
+        }
+
+        function payInstallment(installmentId, amount) {
+            const paidAmount = prompt('المبلغ المدفوع:', amount);
+            if (paidAmount === null) return;
+            const paidValue = parseFloat(paidAmount);
+            if (isNaN(paidValue) || paidValue <= 0) { alert('❌ الرجاء إدخال مبلغ صحيح'); return; }
+            if (paidValue < amount && !confirm(`⚠️ المبلغ المدفوع (${paidValue} ج.م) أقل من قيمة القسط (${amount} ج.م). هل تريد المتابعة؟`)) return;
+            const data = { installmentId: installmentId, amount: paidValue, paymentMethod: document.getElementById('paymentMethod')?.value || 'نقدي' };
+            fetch('/Customers/PayInstallment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+                .then(res => res.json()).then(data => { if (data.success) { alert(data.message); showCustomerDetails(currentCustomerId); loadDashboardStats(); loadRiskyCustomers(); if (data.invoice) setTimeout(() => printCustomerInvoice(data.invoice), 500); } else { alert('❌ ' + data.message); } })
+                .catch(err => { console.error('Pay installment error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+        }
+
+        function displayFinancialAnalysis(customer) {
+            const totalDebts = customer.totalDebts || 0;
+            const totalPaid = customer.totalPaid || 0;
+            const currentDebt = customer.currentDebt || 0;
+            const avgDebt = customer.averageDebt || 0;
+            const paidPercentage = customer.paidPercentage || 0;
+            const analysisHtml = `<div class="stats-grid"><div class="stat-card"><div class="stat-value">${totalDebts.toLocaleString()} ج.م</div><div class="stat-label">إجمالي الديون</div></div><div class="stat-card"><div class="stat-value">${totalPaid.toLocaleString()} ج.م</div><div class="stat-label">إجمالي المدفوعات</div></div><div class="stat-card"><div class="stat-value">${avgDebt.toLocaleString()} ج.م</div><div class="stat-label">متوسط الدين</div></div><div class="stat-card"><div class="stat-value">${paidPercentage.toFixed(1)}%</div><div class="stat-label">نسبة السداد</div></div></div><div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-top: 15px;"><h5>📊 تحليل الأداء</h5><div style="margin-top: 10px;"><div style="margin-bottom: 10px;"><div style="display: flex; justify-content: space-between;"><span>نسبة السداد</span><span class="fw-bold ${paidPercentage >= 70 ? 'text-success' : 'text-danger'}">${paidPercentage.toFixed(1)}%</span></div><div class="progress" style="height: 10px;"><div class="progress-bar ${paidPercentage >= 70 ? 'bg-success' : 'bg-warning'}" style="width: ${Math.min(paidPercentage, 100)}%;"></div></div></div><div class="row text-center mt-3"><div class="col-4"><div class="p-2"><span class="badge ${customer.activeTransactions > 0 ? 'bg-warning' : 'bg-success'}">${customer.activeTransactions || 0}</span><div class="small">معاملات نشطة</div></div></div><div class="col-4"><div class="p-2"><span class="badge ${customer.overdueTransactions > 0 ? 'bg-danger' : 'bg-success'}">${customer.overdueTransactions || 0}</span><div class="small">معاملات متأخرة</div></div></div><div class="col-4"><div class="p-2"><span class="badge bg-success">${customer.completedTransactions || 0}</span><div class="small">معاملات مكتملة</div></div></div></div><div class="alert ${paidPercentage >= 80 ? 'alert-success' : (paidPercentage >= 50 ? 'alert-warning' : 'alert-danger')} mt-3"><i class="fas fa-chart-line"></i> ${paidPercentage >= 80 ? '🌟 عميل ممتاز - نسبة سداد عالية' : (paidPercentage >= 50 ? '⚠️ عميل متوسط - يحتاج متابعة' : '❌ عميل高风险 - نسبة سداد منخفضة')}</div></div></div>`;
+            document.getElementById('financialAnalysis').innerHTML = analysisHtml;
+        }
+
+        // ===== دوال الفاتورة الحرارية (مطابقة لفاتورة الصيانة) =====
+        function generateCustomerBarcode(code) {
+            return new Promise((resolve) => {
+                try {
+                    const barcodeElement = document.getElementById('customerBarcodeSvg');
+                    if (!barcodeElement) {
+                        console.error('Barcode element not found');
+                        resolve(false);
+                        return;
+                    }
+
+                    JsBarcode("#customerBarcodeSvg", code || 'NO-CODE', {
+                        format: "CODE128",
+                        width: 1.2,
+                        height: 30,
+                        displayValue: true,
+                        fontSize: 10,
+                        margin: 2,
+                        background: "#ffffff",
+                        lineColor: "#000000"
+                    });
+                    setTimeout(() => resolve(true), 100);
+                } catch (e) {
+                    console.error('Barcode error:', e);
+                    const barcodeDiv = document.getElementById('customerThermalBarcode');
+                    if (barcodeDiv) {
+                        barcodeDiv.innerHTML = `<div style="font-size:10px;font-weight:bold;padding:4px;">${code || 'NO-CODE'}</div>`;
+                    }
+                    resolve(true);
+                }
+            });
+        }
+
+        async function showCustomerInvoice(customer) {
+            if (!customer) {
+                alert('لا توجد بيانات للعرض');
+                return;
+            }
+
+            currentInvoiceData = customer;
+            const now = new Date();
+
+            const thermalInfo = document.getElementById('customerThermalInfo');
+            const thermalTransactions = document.getElementById('customerThermalTransactions');
+            const thermalSummary = document.getElementById('customerThermalSummary');
+            const thermalDate = document.getElementById('customerThermalDate');
+
+            if (!thermalInfo || !thermalTransactions || !thermalSummary || !thermalDate) {
+                console.error('Required elements not found');
+                alert('حدث خطأ في عرض الفاتورة');
+                return;
+            }
+
+            thermalInfo.innerHTML = `
+                <div class="thermal-info-row">
+                    <span class="thermal-info-label">كود العميل:</span>
+                    <span>${customer.customerCode || 'غير متوفر'}</span>
+                </div>
+                <div class="thermal-info-row">
+                    <span class="thermal-info-label">الاسم:</span>
+                    <span>${customer.fullName || 'غير متوفر'}</span>
+                </div>
+                <div class="thermal-info-row">
+                    <span class="thermal-info-label">رقم الهاتف:</span>
+                    <span>${customer.phoneNumber || 'غير متوفر'}</span>
+                </div>
+                <div class="thermal-info-row">
+                    <span class="thermal-info-label">نوع العميل:</span>
+                    <span>${customer.customerType || 'عادي'}</span>
+                </div>
+                <div class="thermal-info-row">
+                    <span class="thermal-info-label">تاريخ الإضافة:</span>
+                    <span>${customer.createdAt ? new Date(customer.createdAt).toLocaleDateString('ar-EG') : new Date().toLocaleDateString('ar-EG')}</span>
+                </div>
+            `;
+
+            let transactionsHtml = '';
+            if (customer.recentTransactions && customer.recentTransactions.length > 0) {
+                transactionsHtml = `<div style="margin: 5px 0;">
+                    <div style="font-weight: bold; border-bottom: 1px solid #000; padding: 2px 0;">آخر المعاملات</div>`;
+                customer.recentTransactions.slice(0, 3).forEach(t => {
+                    const amountColor = t.transactionType === 'دفعة' ? '#28a745' : '#dc3545';
+                    transactionsHtml += `
+                        <div class="thermal-info-row" style="border-bottom: 1px dotted #eee;">
+                            <span>${t.transactionType || 'معاملة'}:</span>
+                            <span style="color: ${amountColor};">${(t.amount || 0).toLocaleString()} ج.م</span>
+                        </div>
+                        <div class="thermal-info-row" style="border-bottom: 1px dotted #eee;">
+                            <span>التاريخ:</span>
+                            <span>${t.transactionDate ? new Date(t.transactionDate).toLocaleDateString('ar-EG') : '-'}</span>
+                        </div>
+                    `;
+                });
+                transactionsHtml += `</div>`;
+            } else {
+                transactionsHtml = `<div class="thermal-info-row"><span>لا توجد معاملات سابقة</span></div>`;
+            }
+
+            thermalTransactions.innerHTML = transactionsHtml;
+
+            const remaining = customer.currentDebt || 0;
+            thermalSummary.innerHTML = `
+                <div style="margin: 8px 0; padding: 5px 0; border-top: 1px dashed #000; border-bottom: 1px dashed #000;">
+                    <div class="thermal-summary-row">
+                        <span>💰 إجمالي الديون:</span>
+                        <span>${(customer.totalDebts || 0).toLocaleString()} ج.م</span>
+                    </div>
+                    <div class="thermal-summary-row">
+                        <span>💵 إجمالي المدفوع:</span>
+                        <span style="color: #28a745;">${(customer.totalPaid || 0).toLocaleString()} ج.م</span>
+                    </div>
+                    <div class="thermal-summary-row total">
+                        <span>📊 المتبقي:</span>
+                        <span style="color: ${remaining > 0 ? '#dc3545' : '#28a745'};">${remaining.toLocaleString()} ج.م</span>
+                    </div>
+                </div>
+            `;
+
+            thermalDate.innerHTML = `تاريخ الطباعة: ${now.toLocaleDateString('ar-EG')} ${now.toLocaleTimeString('ar-EG')}`;
+
+            await generateCustomerBarcode(customer.customerCode || `CUS-${customer.id || Date.now()}`);
+
+            const invoiceContent = document.getElementById('invoiceContent');
+            if (!invoiceContent) {
+                console.error('Invoice content element not found');
+                alert('حدث خطأ في عرض الفاتورة');
+                return;
+            }
+
+            const thermalClone = document.getElementById('customerThermalInvoice').cloneNode(true);
+            thermalClone.style.display = 'block';
+            thermalClone.id = 'invoicePreview';
+            invoiceContent.innerHTML = '';
+            invoiceContent.appendChild(thermalClone);
+
+            document.getElementById('invoiceModal').style.display = 'block';
+        }
+
+        async function printCustomerThermalInvoice() {
+            if (!currentInvoiceData) {
+                alert('لا توجد بيانات للطباعة');
+                return;
+            }
+            try {
+                await generateCustomerBarcode(currentInvoiceData.customerCode || `CUS-${currentInvoiceData.id || Date.now()}`);
+                setTimeout(() => {
+                    window.print();
+                }, 200);
+            } catch (error) {
+                console.error('Print error:', error);
+                alert('حدث خطأ في الطباعة: ' + error.message);
+            }
+        }
+
+        async function downloadCustomerInvoicePDF() {
+            if (!currentInvoiceData) {
+                alert('لا توجد بيانات للطباعة');
+                return;
+            }
+
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحضير...';
+            btn.disabled = true;
+
+            try {
+                const barcodeCode = currentInvoiceData.customerCode || `CUS-${currentInvoiceData.id || Date.now()}`;
+                await generateCustomerBarcode(barcodeCode);
+                await new Promise(resolve => setTimeout(resolve, 300));
+
+                const element = document.getElementById('invoicePreview');
+                if (!element) {
+                    alert('الرجاء فتح الفاتورة أولاً');
+                    return;
+                }
+
+                const canvas = await html2canvas(element, {
+                    scale: 3,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    windowWidth: element.scrollWidth,
+                    windowHeight: element.scrollHeight
+                });
+
+                const { jsPDF } = window.jspdf;
+                const imgWidth = 80;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: [imgWidth, imgHeight + 10],
+                    putOnlyUsedFonts: true
+                });
+
+                const imgData = canvas.toDataURL('image/png', 1.0);
+                pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
+
+                const fileName = `Customer_Invoice_${(currentInvoiceData.customerCode || `CUS-${currentInvoiceData.id}`).replace(/[/\\:*?"<>|]/g, '-')}.pdf`;
+                pdf.save(fileName);
+
+            } catch (error) {
+                console.error('PDF error:', error);
+                alert('حدث خطأ في إنشاء PDF: ' + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function printCustomerInvoice(customerId) {
+            if (!customerId) {
+                alert('لا يوجد عميل محدد');
+                return;
+            }
+
+            fetch(`/Customers/GetCustomerDetails?id=${customerId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.customer) {
+                        showCustomerInvoice(data.customer);
+                    } else {
+                        alert('❌ فشل في تحميل بيانات العميل: ' + (data.message || 'غير معروف'));
+                    }
+                })
+                .catch(err => {
+                    console.error('Error:', err);
+                    alert('❌ حدث خطأ في الاتصال بالخادم');
+                });
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoiceModal').style.display = 'none';
+            const invoiceContent = document.getElementById('invoiceContent');
+            if (invoiceContent) invoiceContent.innerHTML = '';
+            currentInvoiceData = null;
+        }
+
+        function printCustomerPDF(customerId) {
+            fetch(`/Customers/GetCustomerDetails?id=${customerId}`).then(res => res.json()).then(data => {
+                if (data.success) generateCustomerPDF(data.customer);
+                else alert('خطأ في تحميل بيانات العميل');
+            }).catch(err => { console.error('Print PDF error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+        }
+
+        function generateCustomerPDF(customer) {
+            const printContainer = document.createElement('div');
+            printContainer.style.width = '80mm';
+            printContainer.style.padding = '2mm';
+            printContainer.style.fontFamily = 'Courier New, monospace';
+            printContainer.style.background = 'white';
+            printContainer.style.direction = 'rtl';
+            printContainer.style.position = 'absolute';
+            printContainer.style.top = '-9999px';
+            printContainer.style.left = '-9999px';
+            printContainer.style.boxSizing = 'border-box';
+
+            let transactionsHtml = '';
+            if (customer.recentTransactions && customer.recentTransactions.length > 0) {
+                customer.recentTransactions.slice(0, 5).forEach(t => {
+                    transactionsHtml += `<div class="thermal-info-row"><span class="thermal-info-label">${t.transactionNumber}</span><span>${t.transactionType}</span><span>${t.amount.toLocaleString()} ج.م</span><span>${t.status}</span></div>`;
+                });
+            }
+
+            printContainer.innerHTML = `
+                <div class="thermal-invoice">
+                    <div style="text-align: center; border-bottom: 1px dashed var(--primary-color); padding-bottom: 3px; margin-bottom: 5px;">
+                        <div style="font-size: 14px; font-weight: bold;">📱 Mobile Shop</div>
+                        <div style="font-size: 8px;">مركز خدمة عملاء</div>
+                        <div style="font-size: 10px; font-weight: bold; margin-top: 2px;">بيانات العميل</div>
+                    </div>
+
+                    <div class="thermal-info-row"><span class="thermal-info-label">الاسم:</span><span class="thermal-info-value">${customer.fullName}</span></div>
+                    <div class="thermal-info-row"><span class="thermal-info-label">رقم الهاتف:</span><span class="thermal-info-value">${customer.phoneNumber}</span></div>
+                    <div class="thermal-info-row"><span class="thermal-info-label">نوع العميل:</span><span class="thermal-info-value">${customer.customerType}</span></div>
+                    <div class="thermal-info-row"><span class="thermal-info-label">الدين الحالي:</span><span class="thermal-info-value" style="color: #dc3545;">${customer.currentDebt.toLocaleString()} ج.م</span></div>
+                    <div class="thermal-info-row"><span class="thermal-info-label">إجمالي المدفوع:</span><span class="thermal-info-value" style="color: #28a745;">${customer.totalPaid.toLocaleString()} ج.م</span></div>
+                    <div class="thermal-info-row"><span class="thermal-info-label">المعاملات:</span><span class="thermal-info-value">${customer.transactionsCount}</span></div>
+
+                    ${transactionsHtml ? `<div style="margin-top: 3px;"><div style="font-weight: bold; border-bottom: 1px dotted #ccc;">آخر المعاملات</div>${transactionsHtml}</div>` : ''}
+
+                    <div class="thermal-barcode">
+                        <canvas id="tempCustomerBarcodeCanvas" style="max-width: 100%; height: auto;"></canvas>
+                    </div>
+
+                    <div style="text-align: center; font-size: 7px; margin-top: 5px; padding-top: 2px; border-top: 1px dashed var(--primary-color);">
+                        تم الإنشاء: ${new Date().toLocaleDateString('ar-EG')}
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(printContainer);
+
+            try {
+                JsBarcode("#tempCustomerBarcodeCanvas", customer.customerCode, {
+                    format: "CODE128",
+                    width: 1.2,
+                    height: 30,
+                    displayValue: true,
+                    fontSize: 8,
+                    margin: 2,
+                    background: "#ffffff",
+                    lineColor: "#000000"
+                });
+            } catch(e) { console.error('Barcode error:', e); }
+
+            setTimeout(() => {
+                const thermalInvoice = printContainer.querySelector('.thermal-invoice');
+                html2canvas(thermalInvoice, { scale: 3, backgroundColor: '#ffffff', logging: false, windowWidth: thermalInvoice.scrollWidth, windowHeight: thermalInvoice.scrollHeight }).then(canvas => {
+                    try {
+                        const { jsPDF } = window.jspdf;
+                        const imgWidth = 80;
+                        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [imgWidth, imgHeight] });
+                        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
+                        pdf.save(`عميل_${customer.fullName}.pdf`);
+                    } finally { if (printContainer.parentNode) document.body.removeChild(printContainer); }
+                });
+            }, 100);
+        }
+
+        function printActiveCustomersPDF() {
+            fetch('/Customers/GetAllCustomers?showDeleted=false').then(res => res.json()).then(data => {
+                if (data.success && data.customers.length > 0) generateCustomersPDF(data.customers);
+                else alert('لا يوجد عملاء نشطين للطباعة');
+            }).catch(err => { console.error('Print active customers error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+        }
+
+        function generateCustomersPDF(customers) {
+            const printContainer = document.createElement('div');
+            printContainer.style.width = '80mm';
+            printContainer.style.padding = '2mm';
+            printContainer.style.fontFamily = 'Courier New, monospace';
+            printContainer.style.background = 'white';
+            printContainer.style.direction = 'rtl';
+            printContainer.style.position = 'absolute';
+            printContainer.style.top = '-9999px';
+            printContainer.style.left = '-9999px';
+            printContainer.style.boxSizing = 'border-box';
+
+            let customersHtml = '';
+            customers.forEach((c, index) => {
+                customersHtml += `<div class="thermal-info-row"><span>${index + 1}</span><span>${c.fullName}</span><span>${c.phoneNumber}</span><span style="color:${c.currentDebt > 0 ? '#dc3545' : '#28a745'};">${c.currentDebt.toLocaleString()} ج.م</span></div>`;
+            });
+            const totalDebts = customers.reduce((sum, c) => sum + c.currentDebt, 0);
+            const customersWithDebt = customers.filter(c => c.currentDebt > 0).length;
+
+            printContainer.innerHTML = `
+                <div class="thermal-invoice">
+                    <div style="text-align: center; border-bottom: 1px dashed var(--primary-color); padding-bottom: 3px; margin-bottom: 5px;">
+                        <div style="font-size: 14px; font-weight: bold;">📱 Mobile Shop</div>
+                        <div style="font-size: 10px; font-weight: bold;">قائمة العملاء النشطين</div>
+                    </div>
+
+                    <div class="thermal-info-row"><span class="thermal-info-label">إجمالي العملاء:</span><span>${customers.length}</span></div>
+                    <div class="thermal-info-row"><span class="thermal-info-label">عملاء عليهم ديون:</span><span>${customersWithDebt}</span></div>
+                    <div class="thermal-info-row"><span class="thermal-info-label">إجمالي الديون:</span><span style="color: #dc3545;">${totalDebts.toLocaleString()} ج.م</span></div>
+
+                    ${customersHtml}
+
+                    <div style="text-align: center; font-size: 7px; margin-top: 5px; padding-top: 2px; border-top: 1px dashed var(--primary-color);">
+                        تم الإنشاء: ${new Date().toLocaleDateString('ar-EG')}
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(printContainer);
+            const thermalInvoice = printContainer.querySelector('.thermal-invoice');
+            html2canvas(thermalInvoice, { scale: 3, backgroundColor: '#ffffff', logging: false, windowWidth: thermalInvoice.scrollWidth, windowHeight: thermalInvoice.scrollHeight }).then(canvas => {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const imgWidth = 80;
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [imgWidth, imgHeight] });
+                    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
+                    pdf.save('تقرير_العملاء.pdf');
+                } finally { if (printContainer.parentNode) document.body.removeChild(printContainer); }
+            });
+        }
+
+        function printRiskyCustomersPDF() {
+            fetch('/Customers/GetRiskyCustomers').then(res => res.json()).then(data => {
+                if (data.success && data.customers.length > 0) generateRiskyCustomersPDF(data.customers);
+                else alert('لا يوجد عملاء معرضون للخطر');
+            }).catch(err => { console.error('Print risky customers error:', err); alert('حدث خطأ في الاتصال بالخادم'); });
+        }
+
+        function generateRiskyCustomersPDF(customers) {
+            const printContainer = document.createElement('div');
+            printContainer.style.width = '80mm';
+            printContainer.style.padding = '2mm';
+            printContainer.style.fontFamily = 'Courier New, monospace';
+            printContainer.style.background = 'white';
+            printContainer.style.direction = 'rtl';
+            printContainer.style.position = 'absolute';
+            printContainer.style.top = '-9999px';
+            printContainer.style.left = '-9999px';
+            printContainer.style.boxSizing = 'border-box';
+
+            let customersHtml = '';
+            customers.forEach((c, index) => {
+                customersHtml += `<div class="thermal-info-row"><span>${index + 1}</span><span>${c.fullName}</span><span>${c.phoneNumber}</span><span style="color:#dc3545;">${c.currentDebt.toLocaleString()} ج.م</span><span>${c.debtPercentage.toFixed(1)}%</span></div>`;
+            });
+
+            printContainer.innerHTML = `
+                <div class="thermal-invoice">
+                    <div style="text-align: center; border-bottom: 1px dashed #dc3545; padding-bottom: 3px; margin-bottom: 5px;">
+                        <div style="font-size: 14px; font-weight: bold;">📱 Mobile Shop</div>
+                        <div style="font-size: 10px; font-weight: bold; color: #dc3545;">عملاء معرضون للخطر</div>
+                    </div>
+
+                    <div class="thermal-info-row"><span class="thermal-info-label">عدد العملاء:</span><span>${customers.length}</span></div>
+                    ${customersHtml}
+
+                    <div style="text-align: center; font-size: 7px; margin-top: 5px; padding-top: 2px; border-top: 1px dashed #dc3545;">
+                        تم الإنشاء: ${new Date().toLocaleDateString('ar-EG')}
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(printContainer);
+            const thermalInvoice = printContainer.querySelector('.thermal-invoice');
+            html2canvas(thermalInvoice, { scale: 3, backgroundColor: '#ffffff', logging: false, windowWidth: thermalInvoice.scrollWidth, windowHeight: thermalInvoice.scrollHeight }).then(canvas => {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const imgWidth = 80;
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [imgWidth, imgHeight] });
+                    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
+                    pdf.save('عملاء_معرضون_للخطر.pdf');
+                } finally { if (printContainer.parentNode) document.body.removeChild(printContainer); }
+            });
+        }
+
+        function exportToExcel() {
+            fetch('/Customers/GetAllCustomers?showDeleted=false').then(res => res.json()).then(data => {
+                if (data.success) {
+                    let csv = 'الاسم,رقم الهاتف,الدين الحالي,نوع العميل,عدد المعاملات\n';
+                    data.customers.forEach(c => { csv += `${c.fullName},${c.phoneNumber},${c.currentDebt},${c.customerType},${c.transactionsCount}\n`; });
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = 'العملاء.csv';
+                    link.click();
+                }
+            }).catch(err => { console.error('Export to excel error:', err); alert('حدث خطأ في التصدير'); });
+        }
+
+        function showReportsModal() { document.getElementById('reportsModal').style.display = 'block'; loadReports(); }
+        function closeReportsModal() { document.getElementById('reportsModal').style.display = 'none'; }
+
+        function loadReports() {
+            const fromDate = document.getElementById('reportFromDate').value;
+            const toDate = document.getElementById('reportToDate').value;
+            const customerId = document.getElementById('reportCustomerId').value;
+            fetch(`/Customers/DebtReports?fromDate=${fromDate}&toDate=${toDate}&customerId=${customerId}`).then(res => res.json()).then(data => { if (data.success) displayReports(data.transactions, data.summary); }).catch(err => { console.error('Load reports error:', err); alert('حدث خطأ في تحميل التقارير'); });
+        }
+
+        function displayReports(transactions, summary) {
+            document.getElementById('reportsSummary').innerHTML = `<div class="stat-card"><div class="stat-value">${summary.totalDebts.toLocaleString()} ج.م</div><div class="stat-label">إجمالي الديون</div></div><div class="stat-card"><div class="stat-value">${summary.totalPaid.toLocaleString()} ج.م</div><div class="stat-label">إجمالي المدفوع</div></div><div class="stat-card"><div class="stat-value">${summary.totalRemaining.toLocaleString()} ج.م</div><div class="stat-label">المتبقي</div></div><div class="stat-card"><div class="stat-value">${summary.averagePaidPercentage.toFixed(1)}%</div><div class="stat-label">متوسط السداد</div></div>`;
+            let html = '<h5>المعاملات</h5>';
+            if (transactions.length === 0) { html += '<p class="text-center text-muted">لا توجد معاملات</p>'; } else {
+                html += '<div class="table-responsive"><table class="table table-bordered"><thead> <th>#</th><th>العميل</th><th>النوع</th><th>المبلغ</th><th>المدفوع</th><th>المتبقي</th><th>التاريخ</th><th>الحالة</th> </thead><tbody>';
+                transactions.forEach((t, index) => {
+                    html += `   <td>${index + 1}</td>   <td>${t.customerName}</td>   <td>${t.transactionType}</td>   <td>${t.amount.toLocaleString()} ج.م</td>   <td>${t.paidAmount.toLocaleString()} ج.م</td>   <td class="${t.remainingAmount > 0 ? 'text-danger' : 'text-success'}">${t.remainingAmount.toLocaleString()} ج.م</td>   <td>${new Date(t.transactionDate).toLocaleDateString('ar-EG')}</td>   <td><span class="badge ${t.status === 'مكتمل' ? 'bg-success' : (t.status === 'متأخر' ? 'bg-danger' : 'bg-warning')}">${t.status}</span></td> `;
+                });
+                html += '</tbody>  </div>';
+            }
+            document.getElementById('reportsList').innerHTML = html;
+        }
+
+        function printReportsPDF() {
+            loadReports();
+            setTimeout(() => {
+                const element = document.getElementById('reportsList');
+                html2canvas(element, { scale: 2 }).then(canvas => {
+                    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, (canvas.height * 210) / canvas.width);
+                    pdf.save('تقرير.pdf');
+                });
+            }, 500);
+        }
+
+        function exportReportsToExcel() {
+            const fromDate = document.getElementById('reportFromDate').value;
+            const toDate = document.getElementById('reportToDate').value;
+            const customerId = document.getElementById('reportCustomerId').value;
+            fetch(`/Customers/DebtReports?fromDate=${fromDate}&toDate=${toDate}&customerId=${customerId}`).then(res => res.json()).then(data => {
+                if (data.success) {
+                    let csv = 'رقم,العميل,النوع,المبلغ,المدفوع,المتبقي,التاريخ,الحالة\n';
+                    data.transactions.forEach((t, index) => { csv += `${index + 1},${t.customerName},${t.transactionType},${t.amount},${t.paidAmount},${t.remainingAmount},${new Date(t.transactionDate).toLocaleDateString('ar-EG')},${t.status}\n`; });
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = 'تقرير_الديون.csv';
+                    link.click();
+                }
+            }).catch(err => { console.error('Export reports error:', err); alert('حدث خطأ في التصدير'); });
+        }
+
+        function showAddTransactionModal() {
+            document.getElementById('transactionCustomerId').value = currentCustomerId;
+            document.getElementById('transactionType').value = 'دين';
+            document.getElementById('transactionAmount').value = '';
+            document.getElementById('paidAmount').value = '0';
+            document.getElementById('dueDate').value = '';
+            document.getElementById('isInstallment').checked = false;
+            document.getElementById('installmentFields').style.display = 'none';
+            document.getElementById('paidAmountGroup').style.display = 'block';
+            document.getElementById('transactionNotes').value = '';
+            document.getElementById('transactionModal').style.display = 'block';
+        }
+
+        function closeTransactionModal() { document.getElementById('transactionModal').style.display = 'none'; }
+
+        function toggleInstallmentFields() {
+            const type = document.getElementById('transactionType').value;
+            const isInstallment = document.getElementById('isInstallment').checked;
+            document.getElementById('paidAmountGroup').style.display = type === 'دين' && !isInstallment ? 'block' : 'none';
+            document.getElementById('installmentFields').style.display = isInstallment ? 'block' : 'none';
+            if (type !== 'دين') { document.getElementById('isInstallment').checked = false; document.getElementById('installmentFields').style.display = 'none'; }
+        }
+
+        function saveTransaction() {
+            const data = {
+                customerId: parseInt(document.getElementById('transactionCustomerId').value),
+                transactionType: document.getElementById('transactionType').value,
+                amount: parseFloat(document.getElementById('transactionAmount').value),
+                paidAmount: parseFloat(document.getElementById('paidAmount').value),
+                paymentMethod: document.getElementById('paymentMethod').value,
+                dueDate: document.getElementById('dueDate').value || null,
+                notes: document.getElementById('transactionNotes').value || null,
+                isInstallment: document.getElementById('isInstallment').checked,
+                installmentCount: document.getElementById('installmentCount') ? parseInt(document.getElementById('installmentCount').value) : null,
+                installmentPeriod: document.getElementById('installmentPeriod') ? parseInt(document.getElementById('installmentPeriod').value) : null
+            };
+            if (!data.amount || data.amount <= 0) { alert('❌ الرجاء إدخال مبلغ صحيح'); return; }
+            fetch('/Customers/AddTransaction', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+                .then(res => res.json()).then(data => {
+                    if (data.success) {
+                        if (data.limitExceeded && confirm(`⚠️ تحذير: تم تجاوز حد الدين الأقصى!\nالحد الأقصى: ${data.maxDebtLimit.toLocaleString()} ج.م\nالنسبة: ${data.limitPercentage.toFixed(1)}%\n\nهل تريد تعديل حد الدين الأقصى للعميل؟`)) { editCustomer(data.customerId); }
+                        alert(data.message);
+                        closeTransactionModal();
+                        showCustomerDetails(currentCustomerId);
+                        loadDashboardStats();
+                        loadRiskyCustomers();
+                        if (data.invoice) setTimeout(() => printCustomerInvoice(data.invoice), 500);
+                    } else { alert('❌ ' + data.message); }
+                }).catch(err => { console.error('Save transaction error:', err); alert('حدث خطأ في حفظ المعاملة'); });
+        }
+
+        function switchDetailsTab(tab, isActive) {
+            document.querySelectorAll('#customerDetailsModal .tab').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('#customerDetailsModal .tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+
+        function closeDetailsModal() { document.getElementById('customerDetailsModal').style.display = 'none'; }
+        function editCurrentCustomer() { closeDetailsModal(); editCustomer(currentCustomerId); }
+        function deleteCurrentCustomer() { closeDetailsModal(); deleteCustomer(currentCustomerId); }
+        function closeCustomerHistoryModal() { document.getElementById('customerHistoryModal').style.display = 'none'; }
+    </script>
+</body>
+</html>
